@@ -25,7 +25,7 @@ export interface DocumentBlock {
         <div>
           <h2 class="text-xl font-extrabold text-slate-900 flex items-center gap-2">
             <mat-icon class="text-blue-600">article</mat-icon>
-            Modèles de Documents & Éditeur Visuel WordPress / Blogger
+            Modèles de Documents & Éditeur Visuel
           </h2>
           <p class="text-xs text-slate-500 font-medium mt-1">
             Conception et mise en page d'ordonnances, factures et certificats avec bascule entre Éditeur Visuel (glisser/déposer de blocs) et Code HTML Brut.
