@@ -1,0 +1,120 @@
+{
+  "schemaVersion": "1.0",
+  "entities": {
+    "cabinets": {
+      "title": "Cabinets / Multi-Tenant SaaS",
+      "description": "Multi-cabinet configuration and metadata",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "dentistName": { "type": "string" },
+        "specialty": { "type": "string font" },
+        "inpeNumber": { "type": "string" },
+        "iceNumber": { "type": "string font" },
+        "phone": { "type": "string" },
+        "address": { "type": "string" },
+        "city": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "name"]
+    },
+    "patients": {
+      "title": "Patients",
+      "description": "Patient medical records",
+      "properties": {
+        "id": { "type": "string" },
+        "cabinetId": { "type": "string" },
+        "patientNumber": { "type": "string" },
+        "firstName": { "type": "string" },
+        "lastName": { "type": "string" },
+        "cin": { "type": "string" },
+        "phone": { "type": "string" },
+        "birthDate": { "type": "string" },
+        "gender": { "type": "string" },
+        "mutuelleType": { "type": "string" },
+        "status": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["cabinetId", "firstName", "lastName"]
+    },
+    "appointments": {
+      "title": "Rendez-vous",
+      "description": "Appointments for patients",
+      "properties": {
+        "id": { "type": "string" },
+        "cabinetId": { "type": "string" },
+        "patientId": { "type": "string" },
+        "patientName": { "type": "string" },
+        "appointmentNumber": { "type": "string" },
+        "date": { "type": "string" },
+        "startTime": { "type": "string" },
+        "reason": { "type": "string" },
+        "status": { "type": "string" },
+        "chairId": { "type": "string" },
+        "dentistName": { "type": "string" }
+      },
+      "required": ["cabinetId", "patientId", "date", "startTime"]
+    },
+    "consultations": {
+      "title": "Consultations & Soins",
+      "description": "Clinical consultations and treatment plans",
+      "properties": {
+        "id": { "type": "string" },
+        "cabinetId": { "type": "string" },
+        "patientId": { "type": "string" },
+        "date": { "type": "string" },
+        "dentistName": { "type": "string" },
+        "diagnosis": { "type": "string" },
+        "notes": { "type": "string" },
+        "totalAmount": { "type": "number" }
+      },
+      "required": ["cabinetId", "patientId", "date"]
+    },
+    "invoices": {
+      "title": "Factures",
+      "description": "Billing and payment records",
+      "properties": {
+        "id": { "type": "string" },
+        "cabinetId": { "type": "string" },
+        "patientId": { "type": "string" },
+        "patientName": { "type": "string" },
+        "invoiceNumber": { "type": "string" },
+        "date": { "type": "string" },
+        "totalAmount": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "status": { "type": "string" }
+      },
+      "required": ["cabinetId", "patientId", "invoiceNumber"]
+    },
+    "products": {
+      "title": "Stock Consommables",
+      "description": "Dental inventory and stock",
+      "properties": {
+        "id": { "type": "string" },
+        "cabinetId": { "type": "string" },
+        "designation": { "type": "string" },
+        "category": { "type": "string" },
+        "quantity": { "type": "number" },
+        "minThreshold": { "type": "number" },
+        "unit": { "type": "string" },
+        "pricePerUnit": { "type": "number" }
+      },
+      "required": ["cabinetId", "designation"]
+    },
+    "radiographies": {
+      "title": "Imagerie & Radiographie",
+      "description": "X-Ray files and documents",
+      "properties": {
+        "id": { "type": "string" },
+        "cabinetId": { "type": "string" },
+        "patientId": { "type": "string" },
+        "patientName": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "date": { "type": "string" },
+        "imageUrl": { "type": "string" }
+      },
+      "required": ["cabinetId", "patientId", "title"]
+    }
+  }
+}

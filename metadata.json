@@ -1,0 +1,8 @@
+{
+  "name": "ROA Dental v2",
+  "description": "Système professionnel de gestion de cabinet dentaire au Maroc (Dossier patient, Odontogramme, CNSS/CNOPS, Facturation, Stock, Rendez-vous).",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,206 @@
+@import url('https://fonts.googleapis.com/icon?family=Material+Icons|Material+Icons+Outlined|Material+Symbols+Outlined');
+@import "tailwindcss";
+
+:root {
+  /* Medical Palette CSS Variables */
+  --medical-teal-50: #f0fdfa;
+  --medical-teal-100: #ccfbf1;
+  --medical-teal-200: #99f6e4;
+  --medical-teal-300: #5eead4;
+  --medical-teal-400: #2dd4bf;
+  --medical-teal-500: #14b8a6;
+  --medical-teal-600: #0d9488;
+  --medical-teal-700: #0f766e;
+  --medical-teal-800: #115e59;
+  --medical-teal-900: #134e4a;
+  --medical-teal-950: #042f2e;
+
+  --medical-emerald-50: #ecfdf5;
+  --medical-emerald-100: #d1fae5;
+  --medical-emerald-200: #a7f3d0;
+  --medical-emerald-500: #10b981;
+  --medical-emerald-600: #059669;
+  --medical-emerald-700: #047857;
+  --medical-emerald-900: #064e3b;
+
+  --medical-slate-50: #f8fafc;
+  --medical-slate-100: #f1f5f9;
+  --medical-slate-200: #e2e8f0;
+  --medical-slate-300: #cbd5e1;
+  --medical-slate-400: #94a3b8;
+  --medical-slate-500: #64748b;
+  --medical-slate-600: #475569;
+  --medical-slate-700: #334155;
+  --medical-slate-800: #1e293b;
+  --medical-slate-900: #0f172a;
+  --medical-slate-950: #020617;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: var(--medical-slate-800);
+  background-color: var(--medical-slate-50);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Material Icons styling fix */
+.mat-icon, mat-icon {
+  font-family: 'Material Icons', 'Material Icons Outlined', 'Material Symbols Outlined' !important;
+  font-weight: normal;
+  font-style: normal;
+  font-size: 20px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-feature-settings: 'liga';
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+/* High-Accessibility Focus Ring (Teal / Emerald) */
+:focus-visible {
+  outline: 2px solid var(--medical-teal-600);
+  outline-offset: 2px;
+}
+
+/* Medical Button Utilities */
+.btn-medical-primary {
+  background: linear-gradient(135deg, #0d9488 0%, #0891b2 100%);
+  color: #ffffff;
+  font-weight: 700;
+  border-radius: 0.75rem;
+  padding: 0.5rem 1rem;
+  box-shadow: 0 2px 8px -1px rgba(13, 148, 136, 0.35);
+  transition: all 0.15s ease-in-out;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: none;
+  cursor: pointer;
+}
+
+.btn-medical-primary:hover {
+  background: linear-gradient(135deg, #0f766e 0%, #0e7490 100%);
+  box-shadow: 0 4px 12px -2px rgba(13, 148, 136, 0.45);
+  transform: translateY(-1px);
+}
+
+.btn-medical-primary:active {
+  transform: translateY(0);
+}
+
+.btn-medical-secondary {
+  background-color: var(--medical-teal-50);
+  color: var(--medical-teal-900);
+  border: 1px solid var(--medical-teal-200);
+  font-weight: 700;
+  border-radius: 0.75rem;
+  padding: 0.5rem 1rem;
+  transition: all 0.15s ease-in-out;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.btn-medical-secondary:hover {
+  background-color: var(--medical-teal-100);
+  border-color: var(--medical-teal-300);
+  color: var(--medical-teal-950);
+}
+
+/* Medical Badge Utilities */
+.badge-medical-teal {
+  background-color: var(--medical-teal-100);
+  color: var(--medical-teal-900);
+  border: 1px solid var(--medical-teal-200);
+  font-weight: 800;
+  font-size: 0.6875rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.badge-medical-emerald {
+  background-color: var(--medical-emerald-100);
+  color: var(--medical-emerald-900);
+  border: 1px solid var(--medical-emerald-200);
+  font-weight: 800;
+  font-size: 0.6875rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+/* Medical Custom Scrollbar (Teal & Slate) */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--medical-teal-50);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--medical-teal-300);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--medical-teal-600);
+}
+
+/* Smooth Fade & Entrance Animations */
+@keyframes fadeInScale {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeInScale 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Print Optimization for Medical Forms */
+@layer utilities {
+  @media print {
+    body * {
+      visibility: hidden;
+    }
+    #feuille-soins-print-area, #feuille-soins-print-area *,
+    #ordonnance-print-area, #ordonnance-print-area *,
+    #invoice-print-area, #invoice-print-area * {
+      visibility: visible;
+    }
+    #feuille-soins-print-area, #ordonnance-print-area, #invoice-print-area {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      margin: 0;
+      padding: 20px;
+      border: none !important;
+      background: white !important;
+      color: black !important;
+    }
+    .print\:hidden {
+      display: none !important;
+    }
+  }
+}
