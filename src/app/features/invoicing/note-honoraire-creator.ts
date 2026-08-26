@@ -354,7 +354,7 @@ export class NoteHonoraireCreatorComponent implements OnInit {
   });
 
   grandTotal = computed(() => {
-    return this.lines().reduce((sum, line) => sum + line.total, 0);
+    return this.lines().reduce((sum, line) => sum + (line.total ?? (line.quantity * line.unitPrice)), 0);
   });
 
   amountInWords = computed(() => {

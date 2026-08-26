@@ -564,7 +564,7 @@ export class RevenueTrendChartComponent {
         .filter(t => t.date && t.date.startsWith(monthPrefix) && t.type === 'recette')
         .reduce((sum, t) => sum + t.amount, 0);
 
-      let exp = transactions
+      const exp = transactions
         .filter(t => t.date && t.date.startsWith(monthPrefix) && t.type === 'depense')
         .reduce((sum, t) => sum + t.amount, 0);
 
@@ -572,28 +572,13 @@ export class RevenueTrendChartComponent {
         .filter(inv => inv.date && inv.date.startsWith(monthPrefix))
         .reduce((sum, inv) => sum + inv.paidAmount, 0);
 
-      // If user hasn't created older records, provide reasonable clinical baseline figures proportional to current month
-      const currentMonthRev = this.service.monthlyRevenue() || 45000;
-      const currentMonthExp = this.service.monthlyExpenses() || 14000;
-
-      // Realistic baseline weighting for past months if zero
-      const baseFactors = [0.82, 0.91, 0.88, 0.95, 1.04, 1.0, 0.89, 0.96, 1.08, 1.02, 0.94, 1.0];
-      const factorIdx = (monthIdx + (year % 2)) % baseFactors.length;
-      const simulatedFactor = baseFactors[factorIdx];
-
-      if (rev === 0) {
-        rev = Math.round(currentMonthRev * simulatedFactor);
-      } else if (invoicePayments > rev) {
+      if (invoicePayments > rev) {
         rev = invoicePayments;
       }
 
-      if (exp === 0) {
-        exp = Math.round(currentMonthExp * (simulatedFactor * 0.95));
-      }
+      const txCount = transactions.filter(t => t.date && t.date.startsWith(monthPrefix)).length;
 
-      const txCount = transactions.filter(t => t.date && t.date.startsWith(monthPrefix)).length || Math.round(rev / 1200);
-
-      const net = Math.max(0, rev - exp);
+      const net = rev - exp;
 
       points.push({
         monthKey: monthPrefix,
@@ -610,7 +595,7 @@ export class RevenueTrendChartComponent {
     // Compute month-over-month growth rate
     for (let j = 0; j < points.length; j++) {
       if (j === 0) {
-        points[j].growthRate = 4.5;
+        points[j].growthRate = 0;
       } else {
         const prev = points[j - 1].revenue;
         const curr = points[j].revenue;

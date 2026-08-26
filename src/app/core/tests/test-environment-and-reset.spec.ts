@@ -68,7 +68,7 @@ describe('RÉINITIALISATION, NETTOYAGE & END-TO-END SMOKE TEST', () => {
       patientId: p.id,
       patientName: 'TestReset Patient',
       date: '2026-08-26',
-      items: [{ actCode: 'ACT-102', description: 'Détartrage', quantity: 1, unitPrice: 500, totalPrice: 500 }],
+      lines: [{ actCode: 'ACT-102', description: 'Détartrage', quantity: 1, unitPrice: 500, totalPrice: 500 }],
       subtotal: 500,
       discountAmount: 0,
       taxAmount: 0,
@@ -134,7 +134,7 @@ describe('RÉINITIALISATION, NETTOYAGE & END-TO-END SMOKE TEST', () => {
       patientId: patient.id,
       patientName: `${patient.firstName} ${patient.lastName}`,
       date: '2026-08-26',
-      items: [
+      lines: [
         { actCode: 'ACT-102', description: 'Détartrage', quantity: 1, unitPrice: 500, totalPrice: 500 },
         { actCode: 'ACT-301', description: 'Extraction', quantity: 1, unitPrice: 600, totalPrice: 600 }
       ],

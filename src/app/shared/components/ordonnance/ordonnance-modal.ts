@@ -22,6 +22,13 @@ import { DentalDataService } from '../../../core/services/dental-data.service';
           <div class="flex items-center gap-2">
             <button
               type="button"
+              (click)="saveOrdonnance()"
+              class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-md transition-all">
+              <mat-icon class="text-base">save</mat-icon>
+              Enregistrer
+            </button>
+            <button
+              type="button"
               (click)="printDoc()"
               class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-md transition-all">
               <mat-icon class="text-base">print</mat-icon>
@@ -143,20 +150,36 @@ import { DentalDataService } from '../../../core/services/dental-data.service';
             <ol class="list-decimal list-inside space-y-4">
               @for (line of lines(); track $index) {
                 <li class="border-b border-slate-200 pb-2">
-                  <div class="inline-block">
-                    <span class="font-bold text-sm text-slate-900 uppercase">{{ line.medicationName }}</span>
-                    <span class="text-xs text-slate-600 ml-2 font-semibold">({{ line.form }})</span>
-                  </div>
-                  <div class="pl-5 text-xs text-slate-700 mt-1">
-                    <span class="font-semibold text-teal-800">Posologie :</span> {{ line.posology }}
-                    <span class="ml-3 font-semibold text-slate-600">Pendant {{ line.durationDays }} jour(s)</span>
-                  </div>
-                  @if (line.instructions) {
-                    <div class="pl-5 text-[11px] text-amber-800 italic mt-0.5">
-                      Note: {{ line.instructions }}
+                  <div class="flex justify-between items-start">
+                    <div class="flex-1">
+                      <div class="inline-block">
+                        <span class="font-bold text-sm text-slate-900 uppercase">{{ line.medicationName }}</span>
+                        <span class="text-xs text-slate-600 ml-2 font-semibold">({{ line.form }})</span>
+                      </div>
+                      <div class="pl-5 text-xs text-slate-700 mt-1">
+                        <span class="font-semibold text-teal-800">Posologie :</span> {{ line.posology }}
+                        <span class="ml-3 font-semibold text-slate-600">Pendant {{ line.durationDays }} jour(s)</span>
+                      </div>
+                      @if (line.instructions) {
+                        <div class="pl-5 text-[11px] text-amber-800 italic mt-0.5">
+                          Note: {{ line.instructions }}
+                        </div>
+                      }
                     </div>
-                  }
+                    <button
+                      type="button"
+                      (click)="removeLine($index)"
+                      class="p-1 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors print:hidden"
+                      title="Supprimer">
+                      <mat-icon class="text-base">delete</mat-icon>
+                    </button>
+                  </div>
                 </li>
+              }
+              @if (lines().length === 0) {
+                <div class="text-center py-8 text-slate-400 text-xs italic">
+                  Aucun médicament ajouté à cette ordonnance pour le moment.
+                </div>
               }
             </ol>
           </div>
@@ -191,23 +214,7 @@ export class OrdonnanceModalComponent implements OnInit {
   settings = this.dentalService.clinicSettings;
   todayDate = new Date().toISOString().split('T')[0];
 
-  lines = signal<PrescriptionLine[]>([
-    {
-      medicationName: 'Spidifen 400mg (Ibuprofène)',
-      dosage: '400mg',
-      form: 'Sachet-dose',
-      posology: '1 sachet 3 fois par jour au milieu des repas',
-      durationDays: 5
-    },
-    {
-      medicationName: 'Eludril Care (Chlorhexidine)',
-      dosage: 'Bain de bouche',
-      form: 'Flacon 500ml',
-      posology: '2 bains de bouche par jour après le brossage',
-      durationDays: 10,
-      instructions: 'Ne pas avaler. Diluer dans de l\'eau tiède.'
-    }
-  ]);
+  lines = signal<PrescriptionLine[]>([]);
 
   newMedName = '';
   newForm = '';
@@ -279,5 +286,33 @@ export class OrdonnanceModalComponent implements OnInit {
 
   printDoc() {
     window.print();
+  }
+
+  removeLine(index: number) {
+    this.lines.update(list => list.filter((_, i) => i !== index));
+  }
+
+  saveOrdonnance() {
+    if (this.lines().length === 0) {
+      alert("Veuillez ajouter au moins un médicament à l'ordonnance.");
+      return;
+    }
+
+    const prescriptionData = {
+      patientId: this.patient().id,
+      patientName: `${this.patient().firstName} ${this.patient().lastName}`,
+      date: this.todayDate,
+      lines: this.lines(),
+      dentistName: this.settings().dentistName,
+      prescriptionNumber: `ORD-${Date.now().toString().slice(-6)}`
+    };
+
+    if (this.prescription()) {
+      this.dentalService.updatePrescription(this.prescription()!.id, prescriptionData);
+    } else {
+      this.dentalService.addPrescription(prescriptionData);
+    }
+
+    this.closeModal.emit();
   }
 }

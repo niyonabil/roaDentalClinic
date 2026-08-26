@@ -64,25 +64,27 @@ export interface PatientInsurance {
 }
 
 export interface MedicalHistory {
-  chronicDiseases: string[];
-  allergies: string[];
-  currentMedications: string[];
-  hasDiabetes: boolean;
-  hasHypertension: boolean;
-  hasHeartDisease: boolean;
-  hasCoagulationDisorder: boolean;
-  takingAnticoagulants: boolean;
-  isPregnant: boolean;
-  isImmunocompromised: boolean;
+  chronicDiseases?: string[];
+  allergies?: string[];
+  currentMedications?: string[];
+  hasDiabetes?: boolean;
+  hasHypertension?: boolean;
+  hasHeartDisease?: boolean;
+  hasCoagulationDisorder?: boolean;
+  takingAnticoagulants?: boolean;
+  isPregnant?: boolean;
+  isImmunocompromised?: boolean;
   hasAsthma?: boolean;
   hasHepatitis?: boolean;
   hasEpilepsy?: boolean;
+  hasBleedingDisorder?: boolean;
   surgeries?: string[];
   medicalRisks?: string[];
   dentalHistory?: DentalHistory;
   habits?: DentalHabits;
-  smoker: boolean;
+  smoker?: boolean;
   generalNotes?: string;
+  notes?: string;
 }
 
 export type ToothSurface = 'M' | 'D' | 'V' | 'L' | 'O'; // Mesial, Distal, Vestibular, Lingual/Palatal, Occlusal
@@ -130,6 +132,9 @@ export interface Patient {
   patientNumber: string;
   firstName: string;
   lastName: string;
+  cin?: string;
+  mutuelle?: string;
+  allergies?: string[];
   arabicFirstName?: string;
   arabicLastName?: string;
   gender: Gender;
@@ -208,18 +213,21 @@ export interface Consultation {
   id: string;
   consultationNumber: string;
   patientId: string;
-  dentistId: string;
-  dentistName: string;
+  patientName?: string;
+  dentistId?: string;
+  dentistName?: string;
+  practitionerName?: string;
   date: string;
   chiefComplaint: string;
   symptoms?: string;
   clinicalExam?: string;
-  diagnosis: string;
-  treatedTeeth: number[];
+  diagnosis?: string;
+  treatedTeeth?: number[];
   acts: {
     id?: string;
     actCode: string;
     actName: string;
+    category?: string;
     toothNumber?: number;
     price: number;
     status?: 'non_facture' | 'facture' | 'note_honoraire' | 'paye';
@@ -291,14 +299,15 @@ export interface Quote {
 }
 
 export interface InvoiceLine {
-  id: string;
+  id?: string;
   description: string;
   actCode?: string;
   toothNumber?: number;
   quantity: number;
   unitPrice: number;
-  discount: number;
-  total: number;
+  discount?: number;
+  total?: number;
+  totalPrice?: number;
   consultationId?: string;
   actTempId?: string;
 }
@@ -346,13 +355,14 @@ export interface PatientAdvance {
 }
 
 export interface NoteHonoraireLine {
-  id: string;
+  id?: string;
   description: string;
   actCode?: string;
   toothNumber?: number;
   quantity: number;
   unitPrice: number;
-  total: number;
+  total?: number;
+  totalPrice?: number;
   consultationId?: string;
   actTempId?: string;
 }
@@ -364,12 +374,19 @@ export interface NoteHonoraire {
   patientName: string;
   patientCin?: string;
   dentistName: string;
+  practitionerName?: string;
+  createdBy?: string;
   date: string;
   lines: NoteHonoraireLine[];
+  items?: NoteHonoraireLine[];
+  subtotal?: number;
+  discountAmount?: number;
   total: number;
   status: 'brouillon' | 'validee' | 'annulee';
   internalNotes?: string;
 }
+
+export type InvoiceStatus = 'brouillon' | 'validee' | 'payee' | 'partiellement_payee' | 'annulee';
 
 export interface Invoice {
   id: string;
@@ -378,11 +395,15 @@ export interface Invoice {
   patientName: string;
   patientCin?: string;
   dentistName: string;
+  practitionerName?: string;
+  createdBy?: string;
   date: string;
   dueDate?: string;
   lines: InvoiceLine[];
+  items?: InvoiceLine[];
   subtotal: number;
   discountTotal: number;
+  discountAmount?: number;
   taxAmount: number;
   total: number;
   appliedAdvanceAmount?: number;
@@ -393,7 +414,7 @@ export interface Invoice {
   }[];
   paidAmount: number;
   remainingAmount: number;
-  status: 'brouillon' | 'validee' | 'payee' | 'partiellement_payee' | 'annulee';
+  status: InvoiceStatus;
   internalNotes?: string;
   publicNotes?: string;
   payments: Payment[];
@@ -412,15 +433,16 @@ export interface PrescriptionLine {
 
 export interface Prescription {
   id: string;
-  prescriptionNumber: string;
+  prescriptionNumber?: string;
   patientId: string;
   patientName: string;
-  dentistId: string;
-  dentistName: string;
-  inpeNumber: string;
+  dentistId?: string;
+  dentistName?: string;
+  inpeNumber?: string;
   date: string;
   lines: PrescriptionLine[];
   notes?: string;
+  cabinetId?: string;
 }
 
 export interface InsuranceClaim {

@@ -190,7 +190,7 @@ export interface DocumentBlock {
                   <h3 class="text-lg font-black text-slate-900">
                     {{ editingTemplateId() ? 'Modifier le Modèle de Document' : 'Créer un Nouveau Modèle' }}
                   </h3>
-                  <p class="text-xs text-slate-500">Éditeur WordPress / Blogger & Code HTML Intégré</p>
+                  <p class="text-xs text-slate-500">Éditeur Code HTML Intégré</p>
                 </div>
               </div>
               <button
@@ -296,7 +296,7 @@ export interface DocumentBlock {
                 </div>
               </div>
 
-              <!-- DUAL VIEW SWITCHER: VISUAL BLOGGER/WORDPRESS BLOCKS VS HTML CODE -->
+              <!-- DUAL VIEW SWITCHER: VISUAL  BLOCKS VS HTML CODE -->
               <div class="space-y-3 border border-slate-200 rounded-2xl p-4 bg-slate-50">
                 <div class="flex items-center justify-between border-b border-slate-200 pb-3">
                   <div class="flex items-center gap-2">
@@ -330,7 +330,7 @@ export interface DocumentBlock {
                   </div>
                 </div>
 
-                <!-- VIEW 1: VISUAL BLOCK BUILDER (WordPress / Blogger / Word style) -->
+                <!-- VIEW 1: VISUAL BLOCK BUILDER (Word style) -->
                 @if (editorMode() === 'visual') {
                   <div class="space-y-4">
                     <!-- Component Palette / Add Block Bar -->

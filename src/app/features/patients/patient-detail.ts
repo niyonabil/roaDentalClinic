@@ -1216,6 +1216,20 @@ import { AppointmentBookingModalComponent } from '../../shared/components/appoin
             (closeModal)="showAppointmentModal.set(false)">
           </app-appointment-booking-modal>
         }
+
+        @if (showOrdonnanceModal()) {
+          <app-ordonnance-modal
+            [patient]="p"
+            (closeModal)="showOrdonnanceModal.set(false)">
+          </app-ordonnance-modal>
+        }
+
+        @if (showFeuilleSoinsModal()) {
+          <app-feuille-soins-modal
+            [patient]="p"
+            (closeModal)="showFeuilleSoinsModal.set(false)">
+          </app-feuille-soins-modal>
+        }
       }
     }
   `
@@ -1321,7 +1335,7 @@ export class PatientDetailComponent {
     const p = this.activePatient();
     if (!p) return false;
     const mh = p.medicalHistory;
-    return mh.hasDiabetes || mh.hasHypertension || mh.takingAnticoagulants || mh.hasHeartDisease || (mh.hasHepatitis ?? false) || mh.isPregnant || (mh.allergies && mh.allergies.length > 0);
+    return !!(mh.hasDiabetes || mh.hasHypertension || mh.takingAnticoagulants || mh.hasHeartDisease || mh.hasHepatitis || mh.isPregnant || (mh.allergies && mh.allergies.length > 0));
   }
 
   getPatientAge(): number {

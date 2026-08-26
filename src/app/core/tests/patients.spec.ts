@@ -62,7 +62,17 @@ describe('1. ENVIRONNEMENT DE TEST ISOLÉ & PATIENTS CRUD', () => {
         email: 'karim.bennani@test.ma',
         address: '12 Boulevard Hassan II, Fès',
         mutuelle: 'CNSS' as const,
-        medicalHistory: ['Hypertension'],
+        medicalHistory: {
+          chronicDiseases: ['Hypertension'],
+          allergies: ['Pénicilline'],
+          currentMedications: [],
+          hasDiabetes: false,
+          hasHypertension: true,
+          hasHeartDisease: false,
+          hasBleedingDisorder: false,
+          hasHepatitis: false,
+          isPregnant: false
+        },
         allergies: ['Pénicilline'],
         dentitionType: 'adult' as const,
         status: 'actif' as const
@@ -209,12 +219,22 @@ describe('1. ENVIRONNEMENT DE TEST ISOLÉ & PATIENTS CRUD', () => {
 
     it('devrait mettre à jour l\'état de santé et les allergies sans altérer le reste', () => {
       service.updatePatient(testPatient.id, {
-        medicalHistory: ['Diabète Type 2'],
+        medicalHistory: {
+          chronicDiseases: ['Diabète Type 2'],
+          allergies: ['Aspirine'],
+          currentMedications: [],
+          hasDiabetes: true,
+          hasHypertension: false,
+          hasHeartDisease: false,
+          hasBleedingDisorder: false,
+          hasHepatitis: false,
+          isPregnant: false
+        },
         allergies: ['Aspirine']
       });
 
       const updated = service.patients().find(p => p.id === testPatient.id);
-      expect(updated?.medicalHistory).toContain('Diabète Type 2');
+      expect(updated?.medicalHistory.chronicDiseases).toContain('Diabète Type 2');
       expect(updated?.allergies).toContain('Aspirine');
       expect(updated?.firstName).toBe('Sanaa');
     });

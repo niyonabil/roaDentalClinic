@@ -437,7 +437,7 @@ export class InvoiceCreatorComponent implements OnInit {
   });
 
   grandTotal = computed(() => {
-    return this.invoiceLines().reduce((sum, line) => sum + line.total, 0);
+    return this.invoiceLines().reduce((sum, line) => sum + (line.total ?? (line.quantity * line.unitPrice)), 0);
   });
 
   appliedAdvanceTotal = computed(() => {

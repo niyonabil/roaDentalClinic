@@ -11,6 +11,7 @@ import {
   TreatmentPlan,
   Quote,
   Invoice,
+  InvoiceStatus,
   NoteHonoraire,
   Payment,
   PatientAdvance,
@@ -36,7 +37,9 @@ import {
   DatabaseConfig,
   DatabaseEngine,
   DentalAct,
-  SaaSInstanceConfig
+  SaaSInstanceConfig,
+  Prescription,
+  PrescriptionLine
 } from '../models/dental.types';
 import {
   INITIAL_CLINIC_SETTINGS,
@@ -447,22 +450,38 @@ export class DentalDataService {
   }
 
   // --- PATIENTS METHODS ---
-  addPatient(patientData: Omit<Patient, 'id' | 'patientNumber' | 'createdAt' | 'updatedAt' | 'balance' | 'teeth'>): Patient {
+  addPatient(patientData: Partial<Patient> & { firstName: string; lastName: string }): Patient {
     const cabinetId = this.tenantDbService.activeTenantId();
     const count = this.patients().length + 1;
     const numStr = count.toString().padStart(4, '0');
-    const id = `PAT-${Date.now()}`;
-    const patientNumber = `PAT-${numStr}`;
+    const id = patientData.id || `PAT-${Date.now()}`;
+    const patientNumber = patientData.patientNumber || `PAT-${numStr}`;
 
     const newPatient: Patient & { cabinetId: string } = {
+      gender: 'M',
+      birthDate: '1990-01-01',
+      phone: '',
+      address: '',
+      city: 'Fès',
+      nationality: 'Marocaine',
+      identification: { type: 'adult', cin: '' },
+      insurance: { provider: 'AUCUNE', policyNumber: '', immatriculation: '', beneficiaryType: 'assure_principal', coveragePercentage: 0 },
+      medicalHistory: {
+        chronicDiseases: [],
+        allergies: [],
+        currentMedications: [],
+        notes: ''
+      },
+      status: 'actif',
+      dentitionType: 'adult',
       ...patientData,
       id,
       patientNumber,
       cabinetId,
-      createdAt: new Date().toISOString().split('T')[0],
+      createdAt: patientData.createdAt || new Date().toISOString().split('T')[0],
       updatedAt: new Date().toISOString().split('T')[0],
-      balance: 0,
-      teeth: patientData.dentitionType === 'pediatric' ? this.createPediatricTeeth() : this.createAdultTeeth()
+      balance: patientData.balance || 0,
+      teeth: patientData.teeth || (patientData.dentitionType === 'pediatric' ? this.createPediatricTeeth() : this.createAdultTeeth())
     };
 
     this.patients.update(list => [newPatient, ...list]);
@@ -591,15 +610,26 @@ export class DentalDataService {
 
   // --- INVOICES, NOTES D'HONORAIRES, ADVANCES & PAYMENTS METHODS ---
   createNoteHonoraire(
-    note: Omit<NoteHonoraire, 'id' | 'noteNumber'>,
+    note: Partial<NoteHonoraire> & { patientId: string; patientName?: string; total?: number },
     linkedConsultationActs?: { consultationId: string; actCode: string; toothNumber?: number }[]
   ): NoteHonoraire {
     const count = this.notesHonoraire().length + 1;
     const noteNum = `NH-2026-${count.toString().padStart(5, '0')}`;
+    const patientObj = this.patients().find(p => p.id === note.patientId);
+    const patientName = note.patientName || (patientObj ? `${patientObj.firstName} ${patientObj.lastName}` : 'Patient');
+    const lines = note.lines || note.items || [];
+    const total = note.total ?? lines.reduce((sum, l) => sum + (l.total ?? l.totalPrice ?? (l.quantity * l.unitPrice)), 0);
+
     const newNote: NoteHonoraire = {
+      dentistName: 'Dr. ROA Dental',
+      date: new Date().toISOString().split('T')[0],
       ...note,
-      id: noteNum,
-      noteNumber: noteNum,
+      id: note.id || noteNum,
+      noteNumber: note.noteNumber || noteNum,
+      patientId: note.patientId,
+      patientName,
+      lines,
+      total,
       status: note.status || 'validee'
     };
 
@@ -690,28 +720,44 @@ export class DentalDataService {
   }
 
   createInvoice(
-    inv: Omit<Invoice, 'id' | 'invoiceNumber' | 'paidAmount' | 'remainingAmount' | 'payments'>,
+    inv: Partial<Invoice> & { patientId: string; patientName?: string },
     advanceDeductions?: { advanceId: string; receiptNumber: string; amount: number }[],
     linkedConsultationActs?: { consultationId: string; actCode: string; toothNumber?: number }[]
   ): Invoice {
     const count = this.invoices().length + 1;
     const invNum = `FAC-2026-${count.toString().padStart(5, '0')}`;
+    const patientObj = this.patients().find(p => p.id === inv.patientId);
+    const patientName = inv.patientName || (patientObj ? `${patientObj.firstName} ${patientObj.lastName}` : 'Patient');
+    const lines = inv.lines || inv.items || [];
+    const total = inv.total ?? lines.reduce((sum, l) => sum + (l.total ?? l.totalPrice ?? (l.quantity * l.unitPrice)), 0);
+    const subtotal = inv.subtotal ?? total;
+    const discountTotal = inv.discountTotal ?? inv.discountAmount ?? 0;
+    const taxAmount = inv.taxAmount ?? 0;
     
     const appliedAdvanceTotal = advanceDeductions?.reduce((s, d) => s + d.amount, 0) || (inv.appliedAdvanceAmount || 0);
-    const remaining = Math.max(0, inv.total - appliedAdvanceTotal);
-    const initialStatus: 'payee' | 'partiellement_payee' | 'validee' = 
-      remaining === 0 ? 'payee' : (appliedAdvanceTotal > 0 ? 'partiellement_payee' : 'validee');
+    const remaining = Math.max(0, total - appliedAdvanceTotal);
+    const initialStatus: InvoiceStatus = 
+      inv.status || (remaining === 0 ? 'payee' : (appliedAdvanceTotal > 0 ? 'partiellement_payee' : 'validee'));
 
     const newInvoice: Invoice = {
+      dentistName: 'Dr. ROA Dental',
+      date: new Date().toISOString().split('T')[0],
+      subtotal,
+      discountTotal,
+      taxAmount,
+      total,
+      lines,
       ...inv,
-      id: invNum,
-      invoiceNumber: invNum,
+      id: inv.id || invNum,
+      invoiceNumber: inv.invoiceNumber || invNum,
+      patientId: inv.patientId,
+      patientName,
       appliedAdvanceAmount: appliedAdvanceTotal,
       advanceDeductions: advanceDeductions || inv.advanceDeductions || [],
       paidAmount: appliedAdvanceTotal,
       remainingAmount: remaining,
       status: initialStatus,
-      payments: []
+      payments: inv.payments || []
     };
 
     // 1. Update patient advances if any applied
@@ -733,7 +779,7 @@ export class DentalDataService {
                 invoiceId: invNum,
                 invoiceNumber: invNum,
                 amount: deduction.amount,
-                date: inv.date
+                date: newInvoice.date
               }
             ]
           };
@@ -1835,6 +1881,42 @@ export class DentalDataService {
 
   getPatientRadiographies(patientId: string): RadiographyDocument[] {
     return this.radiographies().filter(r => r.patientId === patientId);
+  }
+
+  // --- PRESCRIPTION MANAGEMENT ---
+  addPrescription(prescription: Omit<Prescription, 'id'>): Prescription {
+    const cabinetId = this.tenantDbService.activeTenantId();
+    const id = `pres-${Date.now()}`;
+    const newPres: Prescription = {
+      ...prescription,
+      id,
+      cabinetId
+    };
+    this.prescriptions.update(list => [newPres, ...list]);
+    this.saveDoc('prescriptions', id, newPres);
+    this.logAudit('Ajout Ordonnance', 'Dossier Médical', `Nouvelle ordonnance générée pour le patient ID: ${prescription.patientId}`);
+    return newPres;
+  }
+
+  updatePrescription(id: string, updates: Partial<Prescription>) {
+    this.prescriptions.update(list => list.map(item => {
+      if (item.id === id) {
+        const updated = { ...item, ...updates };
+        this.saveDoc('prescriptions', id, updated);
+        return updated;
+      }
+      return item;
+    }));
+  }
+
+  deletePrescription(id: string) {
+    this.prescriptions.update(list => list.filter(item => item.id !== id));
+    this.deleteDoc('prescriptions', id);
+    this.logAudit('Suppression Ordonnance', 'Dossier Médical', `Ordonnance ID: ${id} supprimée`);
+  }
+
+  getPatientPrescriptions(patientId: string): Prescription[] {
+    return this.prescriptions().filter(p => p.patientId === patientId);
   }
 
   // --- WAITING ROOM QUEUE & CALL SYSTEM ---
