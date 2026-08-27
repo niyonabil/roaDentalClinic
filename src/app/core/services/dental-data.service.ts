@@ -38,8 +38,7 @@ import {
   DatabaseEngine,
   DentalAct,
   SaaSInstanceConfig,
-  Prescription,
-  PrescriptionLine
+  Prescription
 } from '../models/dental.types';
 import {
   INITIAL_CLINIC_SETTINGS,

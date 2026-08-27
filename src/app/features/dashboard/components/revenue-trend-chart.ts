@@ -226,7 +226,7 @@ export interface MonthlyFinancialPoint {
           </defs>
 
           <!-- Horizontal Grid Lines & Y-Axis Labels -->
-          @for (tick of yTicks(); track tick.value) {
+          @for (tick of yTicks(); track $index) {
             <g class="text-slate-300">
               <line
                 [attr.x1]="chartMargin.left"
