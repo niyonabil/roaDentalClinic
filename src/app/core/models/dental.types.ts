@@ -543,6 +543,88 @@ export interface PurchaseOrder {
   status: 'brouillon' | 'envoyee' | 'partiellement_recue' | 'recue' | 'annulee';
 }
 
+export interface LabCaseFile {
+  id: string;
+  name: string;
+  url: string;
+  size: number;
+  type: 'stl' | 'scan_intraoral' | 'photo' | 'autre';
+  uploadDate: string;
+  uploadedBy: string;
+  version: 'V1' | 'V2' | 'FINAL';
+  notes?: string;
+}
+
+export interface LabTask {
+  id: string;
+  name: string; // e.g. "CAD Design", "3D Printing", "Glazing"
+  status: 'en_attente' | 'en_cours' | 'termine' | 'suspendu';
+  assignedTo?: string;
+  startDate?: string;
+  endDate?: string;
+  machineId?: string;
+  notes?: string;
+}
+
+export interface LabMachine {
+  id: string;
+  name: string;
+  type: 'fraiseuse' | 'imprimante_3d' | 'four_frittage' | 'scanner_table' | 'autre';
+  brand: string;
+  status: 'disponible' | 'en_production' | 'maintenance' | 'panne';
+  lastMaintenance?: string;
+  totalCycles: number;
+}
+
+export interface LabOutsourcing {
+  partnerLabName: string;
+  sentDate: string;
+  expectedDate: string;
+  receivedDate?: string;
+  cost: number;
+  trackingNumber?: string;
+  notes?: string;
+}
+
+export interface CaseRevision {
+  id: string;
+  date: string;
+  reason: string;
+  reportedBy: string; // Dentist name
+  status: 'approuve' | 'refuse' | 'resolu';
+  actionTaken?: string;
+}
+
+export interface LabCase {
+  id: string;
+  cabinetId: string;
+  orderNumber: string;
+  labName: string;
+  patientId: string;
+  patientName: string;
+  dentistName: string;
+  toothNumbers: number[];
+  workType: 'couronne_zircone' | 'couronne_ceramometallique' | 'stellite' | 'appareil_resine' | 'facette' | 'inlay_onlay' | 'gouttiere' | 'bridge_zircone' | 'guide_chirurgical' | 'prothese_sur_implant';
+  shade?: string; // Teinte e.g. A1, A2, A3, B1
+  sentDate: string;
+  expectedDate: string;
+  receivedDate?: string;
+  cost: number;
+  patientCharge: number;
+  status: 'brouillon' | 'conception_cad' | 'impression_3d' | 'usinage' | 'frittage' | 'finition_glazure' | 'controle_qualite' | 'livre' | 'rejete' | 'a_retoucher';
+  priority: 'haute' | 'normale' | 'basse';
+  materials: string[]; // e.g. ['Zircone', 'PMMA', 'Resine', 'Cire', 'Titane']
+  outsourced: boolean;
+  outsourcing?: LabOutsourcing;
+  machineId?: string;
+  files: LabCaseFile[];
+  tasks: LabTask[];
+  revisions: CaseRevision[];
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface LabOrder {
   id: string;
   orderNumber: string;

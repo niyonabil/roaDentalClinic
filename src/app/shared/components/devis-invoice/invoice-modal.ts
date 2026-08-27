@@ -10,8 +10,12 @@ import { numberToFrenchWords } from '../../../core/utils/number-to-words';
   standalone: true,
   imports: [CommonModule, MatIconModule],
   template: `
-    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-in overflow-y-auto print:p-0 print:bg-white print:block">
-      <div class="bg-white text-slate-900 rounded-2xl max-w-3xl w-full p-8 shadow-2xl relative my-8 font-sans print:shadow-none print:my-0 print:rounded-none">
+    <div
+      (click)="closeModal.emit()"
+      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-in overflow-y-auto print:p-0 print:bg-white print:block">
+      <div
+        (click)="$event.stopPropagation()"
+        class="bg-white text-slate-900 rounded-2xl max-w-3xl w-full p-8 shadow-2xl relative my-8 font-sans print:shadow-none print:my-0 print:rounded-none">
         
         <!-- Action Bar (Hidden in Print) -->
         <div class="flex items-center justify-between pb-4 mb-6 border-b border-slate-200 print:hidden">

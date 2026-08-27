@@ -115,6 +115,99 @@
         "imageUrl": { "type": "string" }
       },
       "required": ["cabinetId", "patientId", "title"]
+    },
+    "lab_cases": {
+      "title": "Travaux de Laboratoire Prothétique",
+      "description": "Tracking dental laboratory cases, designs, scans, and fabrication steps",
+      "properties": {
+        "id": { "type": "string" },
+        "cabinetId": { "type": "string" },
+        "orderNumber": { "type": "string" },
+        "labName": { "type": "string" },
+        "patientId": { "type": "string" },
+        "patientName": { "type": "string" },
+        "dentistName": { "type": "string" },
+        "toothNumbers": { "type": "array" },
+        "workType": { "type": "string" },
+        "shade": { "type": "string" },
+        "sentDate": { "type": "string" },
+        "expectedDate": { "type": "string" },
+        "receivedDate": { "type": "string" },
+        "cost": { "type": "number" },
+        "patientCharge": { "type": "number" },
+        "status": { "type": "string" },
+        "priority": { "type": "string" },
+        "materials": { "type": "array" },
+        "outsourced": { "type": "boolean" },
+        "outsourcingPartner": { "type": "string" },
+        "machineId": { "type": "string" },
+        "tasks": { "type": "array" },
+        "revisions": { "type": "array" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["cabinetId", "patientId", "workType", "status"]
+    },
+    "lab_case_files": {
+      "title": "Fichiers de Laboratoire",
+      "description": "Digital files associated with a laboratory case",
+      "properties": {
+        "id": { "type": "string" },
+        "cabinetId": { "type": "string" },
+        "caseId": { "type": "string" },
+        "fileName": { "type": "string" },
+        "fileType": { "type": "string" },
+        "storageUrl": { "type": "string" },
+        "category": { "type": "string" },
+        "version": { "type": "number" },
+        "uploadedAt": { "type": "string" }
+      },
+      "required": ["cabinetId", "caseId", "fileName", "storageUrl"]
+    },
+    "lab_machines": {
+      "title": "Équipements et Machines CAD/CAM",
+      "description": "Dental lab machines such as 3D printers and milling units",
+      "properties": {
+        "id": { "type": "string" },
+        "cabinetId": { "type": "string" },
+        "name": { "type": "string" },
+        "type": { "type": "string" },
+        "brand": { "type": "string" },
+        "status": { "type": "string" },
+        "lastMaintenance": { "type": "string" },
+        "totalCycles": { "type": "number" }
+      },
+      "required": ["cabinetId", "name", "type"]
+    },
+    "cad_projects": {
+      "title": "Projets de Conception CAD",
+      "description": "Design projects for laboratory cases",
+      "properties": {
+        "id": { "type": "string" },
+        "cabinetId": { "type": "string" },
+        "caseId": { "type": "string" },
+        "projectName": { "type": "string" },
+        "status": { "type": "string" },
+        "designerId": { "type": "string" },
+        "version": { "type": "number" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["cabinetId", "caseId", "projectName", "status"]
+    },
+    "lab_tasks": {
+      "title": "Tâches de Laboratoire",
+      "description": "Individual tasks within a laboratory case",
+      "properties": {
+        "id": { "type": "string" },
+        "cabinetId": { "type": "string" },
+        "caseId": { "type": "string" },
+        "taskName": { "type": "string" },
+        "status": { "type": "string" },
+        "assignedTo": { "type": "string" },
+        "dueDate": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["cabinetId", "caseId", "taskName", "status"]
     }
   }
 }

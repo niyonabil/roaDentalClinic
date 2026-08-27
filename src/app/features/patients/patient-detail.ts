@@ -37,6 +37,9 @@ import { AppointmentBookingModalComponent } from '../../shared/components/appoin
     NoteHonoraireCreatorComponent,
     AppointmentBookingModalComponent
   ],
+  host: {
+    '(window:keydown.escape)': 'onEscapePressed()'
+  },
   template: `
     @let p = activePatient();
     @if (p) {
@@ -1237,6 +1240,20 @@ import { AppointmentBookingModalComponent } from '../../shared/components/appoin
 export class PatientDetailComponent {
   service = inject(DentalDataService);
   dbConfigService = inject(DatabaseConfigService);
+
+  onEscapePressed() {
+    this.selectedToothNumber.set(null);
+    this.showEditModal.set(false);
+    this.showAppointmentModal.set(false);
+    this.showFeuilleSoinsModal.set(false);
+    this.showOrdonnanceModal.set(false);
+    this.showNewConsultationModal.set(false);
+    this.selectedInvoice.set(null);
+    this.showNewInvoiceModal.set(false);
+    this.showNewNoteModal.set(false);
+    this.showPatientSituation.set(false);
+    this.selectedNote.set(null);
+  }
 
   patientId = input.required<string>();
   backToList = output<void>();

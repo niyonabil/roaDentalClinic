@@ -9,8 +9,12 @@ import { DentalDataService } from '../../../core/services/dental-data.service';
   standalone: true,
   imports: [CommonModule, MatIconModule],
   template: `
-    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-in overflow-y-auto">
-      <div class="bg-white text-slate-900 rounded-2xl max-w-3xl w-full p-8 shadow-2xl relative my-8 font-sans">
+    <div
+      (click)="closeModal.emit()"
+      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-in overflow-y-auto">
+      <div
+        (click)="$event.stopPropagation()"
+        class="bg-white text-slate-900 rounded-2xl max-w-3xl w-full p-8 shadow-2xl relative my-8 font-sans">
         
         <!-- Action bar header (Not printed) -->
         <div class="flex items-center justify-between pb-4 mb-6 border-b border-slate-200 print:hidden">

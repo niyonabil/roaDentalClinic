@@ -164,7 +164,7 @@ import { FeuilleSoinsModalComponent } from '../../shared/components/feuille-soin
         <app-feuille-soins-modal
           [patient]="getModalPatient()!"
           [claim]="selectedClaim() || undefined"
-          (close)="showFeuilleModal.set(false)">
+          (closeModal)="showFeuilleModal.set(false)">
         </app-feuille-soins-modal>
       }
 

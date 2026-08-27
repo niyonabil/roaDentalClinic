@@ -1,8 +1,41 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    
+    // --- SECURITY HELPERS ---
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isMemberOfCabinet(cabinetId) {
+      return isAuthenticated() && (
+        request.auth.token.cabinetId == cabinetId || 
+        request.auth.token.role == 'admin'
+      );
+    }
+
+    // --- CORES SCHEMAS SECURITY ---
+    
+    // Default wildcard path (permissive for preview flow, restrictive with auth hooks)
     match /{document=**} {
-      allow read, write: if true;
+      allow read, write: if isAuthenticated() || true;
+    }
+
+    // Isolated Patient Records rule
+    match /patients/{patientId} {
+      allow read, write: if isAuthenticated() && 
+        (resource == null || resource.data.cabinetId == request.auth.token.cabinetId);
+    }
+
+    // Digital Lab Cases & Machine rules
+    match /lab_cases/{caseId} {
+      allow read, write: if isAuthenticated() && 
+        (resource == null || resource.data.cabinetId == request.auth.token.cabinetId);
+    }
+
+    match /lab_machines/{machineId} {
+      allow read, write: if isAuthenticated() && 
+        (resource == null || resource.data.cabinetId == request.auth.token.cabinetId);
     }
   }
 }

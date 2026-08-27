@@ -38,7 +38,12 @@ import {
   DatabaseEngine,
   DentalAct,
   SaaSInstanceConfig,
-  Prescription
+  Prescription,
+  LabCase,
+  LabMachine,
+  LabTask,
+  LabCaseFile,
+  CaseRevision
 } from '../models/dental.types';
 import {
   INITIAL_CLINIC_SETTINGS,
@@ -54,7 +59,6 @@ import {
   INITIAL_INSURANCE_CLAIMS,
   INITIAL_SUPPLIERS,
   INITIAL_PRODUCTS,
-  INITIAL_LAB_ORDERS,
   INITIAL_CASH_TRANSACTIONS,
   INITIAL_AUDIT_LOGS,
   INITIAL_USERS,
@@ -138,7 +142,9 @@ export class DentalDataService {
   readonly products = signal<Product[]>(INITIAL_PRODUCTS);
   readonly purchaseOrders = signal<PurchaseOrder[]>([]);
   readonly stockMovements = signal<StockMovement[]>([]);
-  readonly labOrders = signal<LabOrder[]>(INITIAL_LAB_ORDERS);
+  readonly labOrders = signal<LabOrder[]>([]);
+  readonly labCases = signal<LabCase[]>([]);
+  readonly labMachines = signal<LabMachine[]>([]);
   readonly cashTransactions = signal<CashTransaction[]>(INITIAL_CASH_TRANSACTIONS);
   readonly auditLogs = signal<AuditLogEntry[]>(INITIAL_AUDIT_LOGS);
   readonly dentalActs = signal<DentalAct[]>(DENTAL_ACTS_CATALOG);
@@ -395,6 +401,26 @@ export class DentalDataService {
       }
     });
     this.unsubscribeFns.push(unsubStockMovements);
+
+    // Real-time listener for Lab Cases via dbDriver
+    const unsubLabCases = this.dbDriver.subscribeToCollection<LabCase>('lab_cases', cabinetId, (list) => {
+      if (list && list.length >= 0) {
+        this.labCases.set(list);
+      } else {
+        this.labCases.set([]);
+      }
+    });
+    this.unsubscribeFns.push(unsubLabCases);
+
+    // Real-time listener for Lab Machines via dbDriver
+    const unsubLabMachines = this.dbDriver.subscribeToCollection<LabMachine>('lab_machines', cabinetId, (list) => {
+      if (list && list.length >= 0) {
+        this.labMachines.set(list);
+      } else {
+        this.labMachines.set([]);
+      }
+    });
+    this.unsubscribeFns.push(unsubLabMachines);
   }
 
   private saveDoc<T extends { id: string; cabinetId?: string }>(collectionName: string, docId: string, data: T): Promise<boolean> {
@@ -405,6 +431,23 @@ export class DentalDataService {
   private deleteDoc(collectionName: string, docId: string): Promise<boolean> {
     const cabinetId = this.tenantDbService.activeTenantId();
     return this.dbDriver.deleteDoc(collectionName, cabinetId, docId);
+  }
+
+  // --- CLEANUP METHODS ---
+  async clearLaboratoryTestData(): Promise<void> {
+    const cases = this.labCases();
+    const machines = this.labMachines();
+    
+    for (const c of cases) {
+      await this.deleteDoc('lab_cases', c.id);
+    }
+    for (const m of machines) {
+      await this.deleteDoc('lab_machines', m.id);
+    }
+    
+    this.labCases.set([]);
+    this.labMachines.set([]);
+    this.logAudit('Nettoyage Labo', 'Laboratoire Numérique', 'Suppression de toutes les données de test du laboratoire');
   }
 
   // --- SAAS & MULTI-CABINET METHODS ---
@@ -1102,6 +1145,225 @@ export class DentalDataService {
       totalInvoiceRemaining,
       netBalance
     };
+  }
+
+  // --- DIGITAL PROSTHETIC DENTAL LAB METHODS ---
+  async addLabCase(caseData: Partial<LabCase> & { patientId: string; workType: LabCase['workType'] }): Promise<LabCase | null> {
+    const cabinetId = this.tenantDbService.activeTenantId();
+    const count = this.labCases().length + 1;
+    const orderNum = `LAB-2026-${count.toString().padStart(5, '0')}`;
+    const id = caseData.id || `LAB-${Date.now()}`;
+
+    const patientObj = this.patients().find(p => p.id === caseData.patientId);
+    const patientName = caseData.patientName || (patientObj ? `${patientObj.firstName} ${patientObj.lastName}` : 'Patient Inconnu');
+
+    const newCase: LabCase = {
+      id,
+      cabinetId,
+      orderNumber: orderNum,
+      labName: caseData.labName || 'Laboratoire Partenaire Principal',
+      patientId: caseData.patientId,
+      patientName,
+      dentistName: caseData.dentistName || this.currentUser().name,
+      toothNumbers: caseData.toothNumbers || [],
+      workType: caseData.workType,
+      shade: caseData.shade || 'A2',
+      sentDate: caseData.sentDate || new Date().toISOString().split('T')[0],
+      expectedDate: caseData.expectedDate || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      cost: caseData.cost || 0,
+      patientCharge: caseData.patientCharge || 0,
+      status: caseData.status || 'brouillon',
+      priority: caseData.priority || 'normale',
+      materials: caseData.materials || [],
+      outsourced: caseData.outsourced || false,
+      outsourcing: caseData.outsourcing,
+      machineId: caseData.machineId,
+      files: caseData.files || [],
+      tasks: caseData.tasks || this.createDefaultLabTasks(caseData.workType),
+      revisions: caseData.revisions || [],
+      notes: caseData.notes || '',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+
+    const success = await this.saveDoc('lab_cases', id, newCase);
+    if (success) {
+      this.labCases.update(list => [newCase, ...list]);
+      this.logAudit('Création Travail Labo', 'Laboratoire Numérique', `Nouveau cas de prothèse ${orderNum} (${newCase.workType}) pour le patient ${patientName}`);
+      return newCase;
+    }
+    return null;
+  }
+
+  private createDefaultLabTasks(workType: string): LabTask[] {
+    const tasks: LabTask[] = [
+      { id: `task-1-${Date.now()}`, name: 'Préparation & Scan 3D', status: 'en_cours' },
+      { id: `task-2-${Date.now()}`, name: 'Conception CAD/CAO', status: 'en_attente' }
+    ];
+
+    if (workType.includes('zircone') || workType.includes('ceramometallique') || workType.includes('inlay')) {
+      tasks.push(
+        { id: `task-3-${Date.now()}`, name: 'Usinage CNC', status: 'en_attente' },
+        { id: `task-4-${Date.now()}`, name: 'Frittage / Sintering', status: 'en_attente' },
+        { id: `task-5-${Date.now()}`, name: 'Glaçage / Maquillage', status: 'en_attente' }
+      );
+    } else if (workType.includes('appareil') || workType.includes('stellite') || workType.includes('gouttiere') || workType.includes('imprimante')) {
+      tasks.push(
+        { id: `task-3-${Date.now()}`, name: 'Impression 3D', status: 'en_attente' },
+        { id: `task-4-${Date.now()}`, name: 'Post-traitement & Finition', status: 'en_attente' }
+      );
+    } else {
+      tasks.push({ id: `task-3-${Date.now()}`, name: 'Fabrication / Finition', status: 'en_attente' });
+    }
+
+    tasks.push({ id: `task-qa-${Date.now()}`, name: 'Contrôle Qualité Clinique', status: 'en_attente' });
+    return tasks;
+  }
+
+  async updateLabCase(id: string, updates: Partial<LabCase>): Promise<boolean> {
+    const current = this.labCases().find(c => c.id === id);
+    if (!current) return false;
+
+    const updated: LabCase = {
+      ...current,
+      ...updates,
+      updatedAt: new Date().toISOString()
+    };
+
+    const success = await this.saveDoc('lab_cases', id, updated);
+    if (success) {
+      this.labCases.update(list => list.map(c => c.id === id ? updated : c));
+      this.logAudit('Modification Travail Labo', 'Laboratoire Numérique', `Mise à jour du cas ${current.orderNumber}`);
+      return true;
+    }
+    return false;
+  }
+
+  async transitionLabCaseStatus(id: string, newStatus: LabCase['status'], notes?: string): Promise<boolean> {
+    const current = this.labCases().find(c => c.id === id);
+    if (!current) return false;
+
+    // Validate transition
+    const oldStatus = current.status;
+    if (oldStatus === newStatus) return true;
+
+    // Enforce business state machine
+    const finalUpdates: Partial<LabCase> = { status: newStatus };
+
+    // Automatic updates based on status
+    if (newStatus === 'livre') {
+      finalUpdates.receivedDate = new Date().toISOString().split('T')[0];
+      
+      // Auto-update associated tasks as completed
+      const updatedTasks = current.tasks.map(t => ({ ...t, status: 'termine' as const }));
+      finalUpdates.tasks = updatedTasks;
+
+      // Deduct stock for materials used (simulated)
+      if (current.materials && current.materials.length > 0) {
+        current.materials.forEach(mat => {
+          const matchingProd = this.products().find(p => p.designation.toLowerCase().includes(mat.toLowerCase()));
+          if (matchingProd) {
+            this.recordStockConsumption(matchingProd.id, 1, current.patientId, current.patientName, `Consommation pour cas de prothèse ${current.orderNumber}`);
+          }
+        });
+      }
+
+      // Record laboratory outsourcing cost as treasury expense if outsourced
+      if (current.outsourced && current.cost > 0) {
+        const expense: CashTransaction = {
+          id: `EXP-${Date.now()}`,
+          date: new Date().toISOString().split('T')[0],
+          type: 'depense',
+          category: 'Laboratoire',
+          amount: current.cost,
+          paymentMethod: 'carte_bancaire',
+          description: `Paiement prothésiste ${current.labName} pour commande ${current.orderNumber}`,
+          performedBy: this.currentUser().name
+        };
+        this.addCashTransaction(expense);
+      }
+    }
+
+    const success = await this.updateLabCase(id, finalUpdates);
+    if (success) {
+      this.logAudit(
+        'Statut Travail Labo', 
+        'Laboratoire Numérique', 
+        `Cas ${current.orderNumber} : transition ${oldStatus} -> ${newStatus} ${notes ? '(' + notes + ')' : ''}`
+      );
+      return true;
+    }
+    return false;
+  }
+
+  async addLabCaseFile(id: string, fileData: Omit<LabCaseFile, 'id' | 'uploadDate' | 'uploadedBy'>): Promise<boolean> {
+    const current = this.labCases().find(c => c.id === id);
+    if (!current) return false;
+
+    const newFile: LabCaseFile = {
+      ...fileData,
+      id: `file-${Date.now()}`,
+      uploadDate: new Date().toISOString(),
+      uploadedBy: this.currentUser().name
+    };
+
+    const updatedFiles = [...current.files, newFile];
+    return this.updateLabCase(id, { files: updatedFiles });
+  }
+
+  async addLabCaseRevision(id: string, revisionData: Omit<CaseRevision, 'id' | 'date' | 'reportedBy'>): Promise<boolean> {
+    const current = this.labCases().find(c => c.id === id);
+    if (!current) return false;
+
+    const newRevision: CaseRevision = {
+      ...revisionData,
+      id: `rev-${Date.now()}`,
+      date: new Date().toISOString().split('T')[0],
+      reportedBy: this.currentUser().name
+    };
+
+    const updatedRevisions = [...current.revisions, newRevision];
+    
+    // Auto-transition to 'a_retoucher' status on revision report
+    const updatedStatus: LabCase['status'] = 'a_retoucher';
+
+    return this.updateLabCase(id, {
+      revisions: updatedRevisions,
+      status: updatedStatus
+    });
+  }
+
+  async saveLabMachine(machine: LabMachine): Promise<boolean> {
+    const cabinetId = this.tenantDbService.activeTenantId();
+    const payload = { ...machine, cabinetId };
+    
+    const success = await this.dbDriver.saveDoc('lab_machines', cabinetId, machine.id, payload);
+    if (success) {
+      // Manual local state updates
+      this.labMachines.update(list => {
+        const exists = list.some(m => m.id === machine.id);
+        if (exists) {
+          return list.map(m => m.id === machine.id ? machine : m);
+        } else {
+          return [...list, machine];
+        }
+      });
+      this.logAudit('Équipement Enregistré', 'Laboratoire Numérique', `Machine ${machine.name} (${machine.brand}) enregistrée ou mise à jour`);
+      return true;
+    }
+    return false;
+  }
+
+  async incrementMachineCycle(id: string): Promise<boolean> {
+    const machine = this.labMachines().find(m => m.id === id);
+    if (!machine) return false;
+
+    const updated: LabMachine = {
+      ...machine,
+      totalCycles: machine.totalCycles + 1
+    };
+
+    return this.saveLabMachine(updated);
   }
 
   // --- CASH TRANSACTIONS PERSISTENCE CRUD ---

@@ -10,8 +10,12 @@ import { DentalDataService } from '../../core/services/dental-data.service';
   standalone: true,
   imports: [CommonModule, FormsModule, MatIconModule],
   template: `
-    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in overflow-y-auto">
-      <div class="bg-white border border-slate-200 text-slate-800 rounded-2xl max-w-4xl w-full p-6 shadow-2xl relative my-8 max-h-[90vh] flex flex-col">
+    <div
+      (click)="closeModal.emit()"
+      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in overflow-y-auto">
+      <div
+        (click)="$event.stopPropagation()"
+        class="bg-white border border-slate-200 text-slate-800 rounded-2xl max-w-4xl w-full p-6 shadow-2xl relative my-8 max-h-[90vh] flex flex-col">
         
         <!-- Header -->
         <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-4 shrink-0">

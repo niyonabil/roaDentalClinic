@@ -291,6 +291,10 @@
             <app-waiting-room (exitWaitingRoom)="navigateTo('dashboard')"></app-waiting-room>
           }
 
+          @case ('digital-lab') {
+            <app-digital-lab></app-digital-lab>
+          }
+
           @case ('radiology') {
             <app-radiology-viewer></app-radiology-viewer>
           }

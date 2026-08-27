@@ -20,6 +20,7 @@ import { RadiologyViewerComponent } from './features/radiology/radiology-viewer'
 import { WaitingRoomComponent } from './features/waiting-room/waiting-room';
 import { DocumentTemplatesComponent } from './features/documents/document-templates';
 import { UsersRolesManagementComponent } from './features/users-roles/users-roles-management';
+import { DigitalLabComponent } from './features/digital-lab/digital-lab';
 import { LoginModalComponent } from './core/components/login-modal';
 import { AppointmentBookingModalComponent } from './shared/components/appointment/appointment-booking-modal';
 
@@ -44,11 +45,15 @@ import { AppointmentBookingModalComponent } from './shared/components/appointmen
     WaitingRoomComponent,
     DocumentTemplatesComponent,
     UsersRolesManagementComponent,
+    DigitalLabComponent,
     LoginModalComponent,
     AppointmentBookingModalComponent
   ],
   templateUrl: './app.html',
-  styleUrl: './app.css'
+  styleUrl: './app.css',
+  host: {
+    '(window:keydown.escape)': 'onEscapePressed()'
+  }
 })
 export class App {
   service = inject(DentalDataService);
@@ -59,11 +64,18 @@ export class App {
   showAppointmentModal = signal<boolean>(false);
   appointmentTargetPatientId = signal<string | null>(null);
 
+  onEscapePressed() {
+    this.showPatientModal.set(false);
+    this.showAppointmentModal.set(false);
+    this.appointmentTargetPatientId.set(null);
+  }
+
   navItems = [
     { id: 'dashboard', label: 'Tableau de Bord', icon: 'dashboard' },
     { id: 'patients', label: 'Dossiers Patients', icon: 'folder_shared' },
     { id: 'appointments', label: 'Agenda & Fauteuils', icon: 'calendar_month' },
     { id: 'waiting-room', label: 'Chambre d\'Attente', icon: 'monitor' },
+    { id: 'digital-lab', label: 'Laboratoire Numérique', icon: 'biotech' },
     { id: 'radiology', label: 'Radiologie & Imagerie', icon: 'center_focus_strong' },
     { id: 'documents', label: 'Modèles & Impression', icon: 'article' },
     { id: 'invoices', label: 'Factures & Règlements', icon: 'receipt_long' },
