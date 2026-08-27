@@ -208,6 +208,20 @@
         "createdAt": { "type": "string" }
       },
       "required": ["cabinetId", "caseId", "taskName", "status"]
+    },
+    "radiology_watch_folders": {
+      "title": "Dossiers Surveillés",
+      "description": "Configuration for automated radiology file watching",
+      "properties": {
+        "id": { "type": "string" },
+        "cabinetId": { "type": "string" },
+        "deviceId": { "type": "string" },
+        "folderPath": { "type": "string" },
+        "isActive": { "type": "boolean" },
+        "lastCheckedAt": { "type": "string" },
+        "status": { "type": "string" }
+      },
+      "required": ["cabinetId", "folderPath", "isActive"]
     }
   }
 }

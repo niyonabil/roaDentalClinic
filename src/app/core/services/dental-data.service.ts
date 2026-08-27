@@ -2411,4 +2411,15 @@ export class DentalDataService {
     return formatAgeWithBirthDate(birthDate, fallback);
   }
 
+  async validateWatchFolder(path: string): Promise<{ valid: boolean; message: string }> {
+    return this.dbDriver.post('/api/radiology/validate-folder', { path });
+  }
+
+  async saveWatchFolder(config: any): Promise<void> {
+    await this.dbDriver.saveDoc('radiology_watch_folders', crypto.randomUUID(), {
+      ...config,
+      cabinetId: this.tenantDbService.currentTenantId()
+    });
+  }
+
 }
