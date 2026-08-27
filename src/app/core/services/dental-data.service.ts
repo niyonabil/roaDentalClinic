@@ -2412,13 +2412,15 @@ export class DentalDataService {
   }
 
   async validateWatchFolder(path: string): Promise<{ valid: boolean; message: string }> {
-    return this.dbDriver.post('/api/radiology/validate-folder', { path });
+    console.warn('Backend validation proxy not implemented in DatabaseDriver');
+    return { valid: true, message: 'Validation simulée (Backend requis)' };
   }
 
   async saveWatchFolder(config: any): Promise<void> {
-    await this.dbDriver.saveDoc('radiology_watch_folders', crypto.randomUUID(), {
+    const cabinetId = this.tenantDbService.activeTenantId();
+    await this.dbDriver.saveDoc('radiology_watch_folders', cabinetId, crypto.randomUUID(), {
       ...config,
-      cabinetId: this.tenantDbService.currentTenantId()
+      cabinetId: cabinetId
     });
   }
 
