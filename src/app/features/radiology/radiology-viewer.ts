@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { DentalDataService } from '../../core/services/dental-data.service';
+import { FirebaseService } from '../../core/services/firebase.service';
 import { RadiographyDocument, RadioCategory } from '../../core/models/dental.types';
 
 @Component({
@@ -18,17 +19,11 @@ import { RadiographyDocument, RadioCategory } from '../../core/models/dental.typ
           <div class="flex items-center gap-3">
             <mat-icon class="text-white animate-pulse">notifications_active</mat-icon>
             <div class="text-xs">
-              <p class="font-bold">Nouveau document détecté dans le dossier d'écoute !</p>
-              <p class="text-blue-100">Le fichier <strong class="underline font-mono">{{ notif.fileName }}</strong> a été associé automatiquement au dossier de <strong class="text-yellow-300">{{ notif.patientName }}</strong>.</p>
+              <p class="font-bold">Nouveau document détecté !</p>
+              <p class="text-blue-100">Le fichier <strong class="underline font-mono">{{ notif.fileName }}</strong> est arrivé via l'agent scanner.</p>
             </div>
           </div>
           <div class="flex items-center gap-2">
-            <button
-              type="button"
-              (click)="loadNotifiedDoc(notif.docId)"
-              class="px-3.5 py-1.5 bg-yellow-400 hover:bg-yellow-300 text-slate-900 font-bold text-xs rounded-lg transition-all cursor-pointer">
-              Afficher maintenant
-            </button>
             <button
               type="button"
               (click)="activeNotification.set(null)"
@@ -709,6 +704,8 @@ import { RadiographyDocument, RadioCategory } from '../../core/models/dental.typ
 })
 export class RadiologyViewerComponent implements OnInit, OnDestroy {
   service = inject(DentalDataService);
+  firebase = inject(FirebaseService);
+  private unsubRadiologyQueue: (() => void) | null = null;
 
   patientIdInput = input<string | null>(null);
 
@@ -754,12 +751,13 @@ export class RadiologyViewerComponent implements OnInit, OnDestroy {
   newRadioImageUrl = '';
   newRadioNotes = '';
 
-  onFileSelected(event: any) {
-    const file = event.target.files[0];
+  onFileSelected(event: Event) {
+    const target = event.target as HTMLInputElement;
+    const file = target.files?.[0];
     if (file) {
       const reader = new FileReader();
-      reader.onload = (e: any) => {
-        this.newRadioImageUrl = e.target.result;
+      reader.onload = (e: ProgressEvent<FileReader>) => {
+        this.newRadioImageUrl = e.target?.result as string;
       };
       reader.readAsDataURL(file);
     }
@@ -796,6 +794,16 @@ export class RadiologyViewerComponent implements OnInit, OnDestroy {
     if (this.service.radiographies().length > 0) {
       this.activeRadio.set(this.service.radiographies()[0]);
     }
+
+    // Watch for new files from scanner
+    this.unsubRadiologyQueue = this.firebase.watchRadiologyQueue((data) => {
+        const newFileData = data as { id: string; fileName?: string };
+        this.activeNotification.set({
+            docId: newFileData.id,
+            fileName: newFileData.fileName || 'Fichier Inconnu',
+            patientName: 'Patient Inconnu (À Assigner)'
+        });
+    });
 
     // Start inactivity countdown interval
     this.inactivityIntervalId = setInterval(() => {
@@ -879,6 +887,9 @@ export class RadiologyViewerComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    if (this.unsubRadiologyQueue) {
+      this.unsubRadiologyQueue();
+    }
     if (this.inactivityIntervalId) {
       clearInterval(this.inactivityIntervalId);
     }

@@ -8,7 +8,9 @@ import {
   setDoc,
   deleteDoc,
   onSnapshot,
-  getDocFromServer
+  getDocFromServer,
+  query,
+  where
 } from 'firebase/firestore';
 import { TenantDatabaseCredentials } from '../models/dental.types';
 import { DatabaseConfigService } from './database-config.service';
@@ -343,5 +345,37 @@ export class FirebaseService {
       handleFirestoreError(e, OperationType.DELETE, `${resolvedCol}/${docId}`);
       return false;
     }
+  }
+
+  watchRadiologyQueue(onNewFile: (data: unknown) => void) {
+    if (!this.db) return () => void 0;
+    
+    const colRef = collection(this.db, 'radiology_queue');
+    const q = query(colRef, where('status', '==', 'pending'));
+    
+    return onSnapshot(q, (snapshot) => {
+        snapshot.docChanges().forEach((change) => {
+            if (change.type === 'added') {
+                onNewFile({ id: change.doc.id, ...change.doc.data() as object });
+            }
+        });
+    });
+  }
+
+  watchScannerStatus(onStatusChange: (status: 'connected' | 'offline' | 'not_configured') => void) {
+    if (!this.db) return () => void 0;
+    
+    return onSnapshot(doc(this.db, 'scanner_status', 'agent'), (snapshot) => {
+        const data = snapshot.data();
+        if (!data || !data['lastSeen']) {
+            onStatusChange('not_configured');
+            return;
+        }
+        
+        const lastSeen = (data['lastSeen'] as any).toDate().getTime();
+        const now = Date.now();
+        const isConnected = (now - lastSeen) < 60000; // 1 minute
+        onStatusChange(isConnected ? 'connected' : 'offline');
+    });
   }
 }

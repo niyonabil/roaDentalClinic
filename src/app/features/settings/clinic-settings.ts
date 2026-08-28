@@ -189,6 +189,20 @@ import { DatabaseEngine, TenantDatabaseCredentials, CabinetSchemaBlueprint, Data
 
         <button
           type="button"
+          (click)="activeTab.set('ABOUT_GUIDE')"
+          [class.bg-teal-600]="activeTab() === 'ABOUT_GUIDE'"
+          [class.text-white]="activeTab() === 'ABOUT_GUIDE'"
+          [class.bg-teal-50]="activeTab() !== 'ABOUT_GUIDE' && service.themeMode() === 'light-medical'"
+          [class.text-teal-800]="activeTab() !== 'ABOUT_GUIDE' && service.themeMode() === 'light-medical'"
+          [class.bg-slate-800]="activeTab() !== 'ABOUT_GUIDE' && service.themeMode() === 'dark-medical'"
+          [class.text-slate-300]="activeTab() !== 'ABOUT_GUIDE' && service.themeMode() === 'dark-medical'"
+          class="px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 cursor-pointer shadow-xs">
+          <mat-icon class="text-base">info</mat-icon>
+          À Propos & Guide
+        </button>
+
+        <button
+          type="button"
           (click)="activeTab.set('NOMENCLATURE')"
           [class.bg-teal-600]="activeTab() === 'NOMENCLATURE'"
           [class.text-white]="activeTab() === 'NOMENCLATURE'"
@@ -1813,7 +1827,7 @@ export class ClinicSettingsComponent {
   dbConfigService = inject(DatabaseConfigService);
   provisioningService = inject(DatabaseProvisioningService);
 
-  activeTab = signal<'TENANT_DB' | 'SCHEMAS_VIEWS' | 'MIGRATION' | 'ISOLATION_AUDIT' | 'CABINET' | 'THEME' | 'BACKUP' | 'CHAIRS' | 'NOMENCLATURE'>('NOMENCLATURE');
+  activeTab = signal<'TENANT_DB' | 'SCHEMAS_VIEWS' | 'MIGRATION' | 'ISOLATION_AUDIT' | 'CABINET' | 'THEME' | 'BACKUP' | 'CHAIRS' | 'NOMENCLATURE' | 'ABOUT_GUIDE'>('NOMENCLATURE');
   settings = computed(() => this.service.clinicSettings());
   connectionResult = signal<{ success: boolean; latencyMs: number; message: string; details: string } | null>(null);
 
