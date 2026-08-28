@@ -2412,14 +2412,25 @@ export class DentalDataService {
   }
 
   async validateWatchFolder(path: string): Promise<{ valid: boolean; message: string }> {
-    console.warn('Backend validation proxy not implemented in DatabaseDriver');
-    return { valid: true, message: 'Validation simulée (Backend requis)' };
+    try {
+      const response = await fetch('/api/radiology/validate-folder', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path })
+      });
+      return await response.json();
+    } catch (e) {
+      console.error('Erreur lors de la validation du dossier:', e);
+      return { valid: false, message: 'Erreur réseau.' };
+    }
   }
 
-  async saveWatchFolder(config: any): Promise<void> {
+  async saveWatchFolder(config: Record<string, unknown>): Promise<void> {
     const cabinetId = this.tenantDbService.activeTenantId();
-    await this.dbDriver.saveDoc('radiology_watch_folders', cabinetId, crypto.randomUUID(), {
+    const id = crypto.randomUUID();
+    await this.dbDriver.saveDoc('radiology_watch_folders', cabinetId, id, {
       ...config,
+      id: id,
       cabinetId: cabinetId
     });
   }

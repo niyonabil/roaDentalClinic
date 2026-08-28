@@ -60,7 +60,7 @@ export class RadiologyConfigComponent {
         this.isError.set(true);
         this.statusMessage.set('Erreur: ' + response.message);
       }
-    } catch (e) {
+    } catch {
       this.isError.set(true);
       this.statusMessage.set('Erreur serveur lors de la validation.');
     }

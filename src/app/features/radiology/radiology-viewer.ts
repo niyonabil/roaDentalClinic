@@ -682,8 +682,8 @@ import { RadiographyDocument, RadioCategory } from '../../core/models/dental.typ
             </div>
 
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Image / Fichier (URL ou Preset HD)</label>
-              <input type="text" [(ngModel)]="newRadioImageUrl" class="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-xs text-slate-800 focus:outline-none focus:border-blue-600" />
+              <label class="block text-xs font-bold text-slate-700 mb-1">Image / Fichier</label>
+              <input type="file" (change)="onFileSelected($event)" class="w-full text-xs text-slate-800" accept="image/*" />
             </div>
 
             <div>
@@ -751,8 +751,19 @@ export class RadiologyViewerComponent implements OnInit, OnDestroy {
   newRadioCategory: RadioCategory = 'PAN';
   newRadioTitle = 'Nouvelle Radiographie Dentaire HD';
   newRadioTooth?: number;
-  newRadioImageUrl = 'https://images.unsplash.com/photo-1588776814546-1ffcf47267a5?auto=format&fit=crop&w=1200&q=80';
+  newRadioImageUrl = '';
   newRadioNotes = '';
+
+  onFileSelected(event: any) {
+    const file = event.target.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e: any) => {
+        this.newRadioImageUrl = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+  }
 
   // Physical Local Folder Configuration State
   localDirectoryPath = 'C:\\RoaDental\\Scanner_Incoming';
@@ -767,12 +778,19 @@ export class RadiologyViewerComponent implements OnInit, OnDestroy {
   private inactivityIntervalId?: ReturnType<typeof setInterval>;
   private escKeyListener?: (e: KeyboardEvent) => void;
 
+  // Realtime WebSocket State
+  private ws: WebSocket | null = null;
+  private currentSessionId = 'ROA-GLOBAL-CLINIC-ROOM';
+
   ngOnInit() {
     // Load persisted local directory path if any
     const savedPath = localStorage.getItem('roadental_local_dir_path');
     if (savedPath) {
       this.localDirectoryPath = savedPath;
     }
+
+    // Connect to WebSocket Server for Real-Time features
+    this.connectWebSocket();
 
     // Set default active radio
     if (this.service.radiographies().length > 0) {
@@ -798,12 +816,77 @@ export class RadiologyViewerComponent implements OnInit, OnDestroy {
     window.addEventListener('keydown', this.escKeyListener);
   }
 
+  private connectWebSocket() {
+    if (typeof window !== 'undefined') {
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      this.ws = new WebSocket(`${protocol}//${window.location.host}/api/radiology/live`);
+      
+      this.ws.onopen = () => {
+        console.log('[WebSocket] Connecté pour la Radiologie Temps Réel');
+        this.ws?.send(JSON.stringify({ type: 'JOIN_SESSION', sessionId: this.currentSessionId }));
+      };
+      
+      this.ws.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          if (data.type === 'NEW_RADIOLOGY_FILE') {
+            // Un nouveau fichier a été poussé par le ROA Radiology Agent !
+            const payload = data.payload;
+            console.log('[WebSocket] Nouveau cliché reçu :', payload);
+            
+            // On l'ajoute dans Firestore et dans le state
+            this.activeNotification.set({
+              docId: 'temp-' + Date.now(),
+              fileName: payload.fileName,
+              patientName: 'Patient ' + (payload.patientId || 'Non identifié')
+            });
+            
+            // Rafraîchir les données
+            this.service.radiographies.update(list => {
+              return [{
+                id: 'ws-' + Date.now(),
+                patientId: payload.patientId || 'unknown',
+                patientName: 'Patient ' + (payload.patientId || 'Non identifié'),
+                category: 'PAN',
+                title: payload.fileName,
+                date: new Date().toLocaleDateString('fr-FR'),
+                imageUrl: payload.imageUrl, // Image Base64 HD
+                uploadedBy: 'ROA Radiology Agent',
+                notes: 'Importé automatiquement via Watch Folder.'
+              }, ...list];
+            });
+            
+            // On peut même switcher dessus directement !
+            const latest = this.service.radiographies()[0];
+            this.selectActiveRadio(latest);
+            
+          } else if (data.type === 'LASER_MOVE') {
+            // Si le laser est actif, on met à jour les coordonnées reçues d'un autre médecin
+            if (this.isLaserPointerActive()) {
+              this.laserCoords.set({ x: data.x, y: data.y });
+            }
+          }
+        } catch(e) {
+           console.error('[WebSocket] Erreur parsing message:', e);
+        }
+      };
+      
+      this.ws.onclose = () => {
+        console.warn('[WebSocket] Déconnecté. Reconnexion dans 5s...');
+        setTimeout(() => this.connectWebSocket(), 5000);
+      };
+    }
+  }
+
   ngOnDestroy() {
     if (this.inactivityIntervalId) {
       clearInterval(this.inactivityIntervalId);
     }
     if (this.escKeyListener) {
       window.removeEventListener('keydown', this.escKeyListener);
+    }
+    if (this.ws) {
+      this.ws.close();
     }
   }
 
@@ -984,6 +1067,15 @@ export class RadiologyViewerComponent implements OnInit, OnDestroy {
     const y = event.clientY - rect.top;
 
     this.laserCoords.set({ x, y });
+    
+    // Broadcast laser position to other doctors in the session via WebSocket
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      this.ws.send(JSON.stringify({
+        type: 'LASER_MOVE',
+        x,
+        y
+      }));
+    }
   }
 
   onCanvasMouseLeave() {

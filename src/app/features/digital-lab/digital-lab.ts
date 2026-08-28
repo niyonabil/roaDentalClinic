@@ -4,9 +4,6 @@ import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { DentalDataService } from '../../core/services/dental-data.service';
 import { LabCase, LabMachine } from '../../core/models/dental.types';
-import { DigitalLabDashboardComponent } from './digital-lab-dashboard';
-import { DigitalLabQueueComponent } from './digital-lab-queue';
-import { DigitalLabFileHistoryComponent } from './digital-lab-file-history';
 
 @Component({
   selector: 'app-digital-lab',
